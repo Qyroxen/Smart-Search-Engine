@@ -1,49 +1,40 @@
-
 package main
 
 import (
+	"bufio"
 	"fmt"
-	"io/ioutil"
 	"os"
-	"path/filepath"
 	"strings"
 )
 
 func main() {
-	dir := "."
-	if len(os.Args) > 1 {
-		dir = os.Args[1]
+	if len(os.Args) < 3 {
+		fmt.Println("Usage: smart-search <query> <directory>")
+		return
 	}
-	files := 0
-	lines := 0
-	var sizes []int64
-	filepath.Walk(dir, func(p string, info os.FileInfo, err error) error {
-		if err != nil || info.IsDir() {
-			return nil
-		}
-		if strings.HasPrefix(info.Name(), ".") {
-			return nil
-		}
-		files++
-		lines += countLines(p)
-		sizes = append(sizes, info.Size())
-		return nil
-	})
-	fmt.Printf("files=%d lines=%d size=%d\n", files, lines, sum(sizes))
-}
-
-func countLines(p string) int {
-	b, err := ioutil.ReadFile(p)
+	query := strings.ToLower(os.Args[1])
+	dir := os.Args[2]
+	fmt.Printf("Searching for '%s' in %s\n\n", query, dir)
+	results := 0
+	var files []string
+	f, err := os.Open(dir)
 	if err != nil {
-		return 0
+		fmt.Println("Error:", err)
+		return
 	}
-	return strings.Count(string(b), "\n") + 1
-}
-
-func sum(xs []int64) int64 {
-	var s int64
-	for _, x := range xs {
-		s += x
+	defer f.Close()
+	scanner := bufio.NewScanner(f)
+	ln := 0
+	for scanner.Scan() {
+		ln++
+		line := scanner.Text()
+		if strings.Contains(strings.ToLower(line), query) {
+			results++
+			files = append(files, fmt.Sprintf("  Line %d: %s", ln, strings.TrimSpace(line)))
+		}
 	}
-	return s
+	fmt.Printf("Found %d matches in %d lines\n\n", results, ln)
+	for _, r := range files {
+		fmt.Println(r)
+	}
 }
